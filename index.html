@@ -81,7 +81,8 @@ nav,.k,.nota,input,button,dialog,.chip button,.nota button,.nota input,#simpan,#
 #login{display:none;max-width:420px;margin:0 16px}body.belum{padding-top:40px}body.belum #login{display:block}body.belum nav,body.belum main{display:none}
 @media(min-width:452px){#login{margin:0 auto}}
 .alat{display:flex;gap:8px;justify-content:flex-end}button:disabled{opacity:.6}
-</style></head><body class="belum"><section class="k" id="login"><h2>Catatan Keuangan</h2><form id="fl"><label>URL Web App<input id="lUrl" type="url" required placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off" style="width:100%;margin-top:4px"></label><label style="display:block;margin-top:10px">Kata sandi<input id="lSandi" type="password" required autocomplete="current-password" style="width:100%;margin-top:4px"></label><label style="display:flex;gap:8px;align-items:center;margin:10px 0;font-size:13px"><input id="lIngat" type="checkbox" style="width:auto"> Ingat di perangkat ini</label><button id="lMasuk" style="width:100%;background:var(--u);color:#fff;border-color:var(--u);font-weight:700;padding:10px">Masuk</button><p id="pesanLogin" role="status" class="cat"></p></form></section><nav><button data-m="isi" aria-current="page">✎ Pengisian</button><button data-m="detail">▤ Detail</button></nav><main>
+#muatAwal{display:none;color:#fff;text-align:center;padding:0 16px}body.memuat #muatAwal{display:block}body.memuat #login{display:none!important}
+</style></head><body class="belum memuat"><p id="muatAwal">Memuat data...</p><section class="k" id="login"><h2>Catatan Keuangan</h2><form id="fl"><label>URL Web App<input id="lUrl" type="url" required placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off" style="width:100%;margin-top:4px"></label><label style="display:block;margin-top:10px">Kata sandi<input id="lSandi" type="password" required autocomplete="current-password" style="width:100%;margin-top:4px"></label><label style="display:flex;gap:8px;align-items:center;margin:10px 0;font-size:13px"><input id="lIngat" type="checkbox" checked style="width:auto"> Ingat di perangkat ini</label><button id="lMasuk" style="width:100%;background:var(--u);color:#fff;border-color:var(--u);font-weight:700;padding:10px">Masuk</button><p id="pesanLogin" role="status" class="cat"></p></form></section><nav><button data-m="isi" aria-current="page">✎ Pengisian</button><button data-m="detail">▤ Detail</button></nav><main>
 <div id="m-isi"><form class="k" id="f"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2 style="margin:0">Catat cepat</h2><button type="button" id="semuaHari" class="hr">📅 Semua hari ini</button></div>
 <div id="nota"></div>
 <button type="button" id="tambah" style="width:100%;margin:10px 0;border:2px dashed var(--u);color:var(--u);font-weight:700;border-radius:99px">+ Tambah transaksi</button>
@@ -135,6 +136,7 @@ $('f').onsubmit=async e=>{e.preventDefault();
  catch(err){$('pesan').textContent='Gagal menyimpan: '+err.message+' Isian tidak dihapus. Cek menu Detail dulu sebelum menyimpan ulang agar tidak dobel.'}
  finally{$('simpan').disabled=false;hitung()}};
 tambah();gambar();
+const URL_DEFAULT='https://script.google.com/macros/s/AKfycbyX2fQSu7ky04ctoyZUp79luBErXUcAYe03W6eo5D4XjOTYTbW8dLg3mmEz5Yss_YxO/exec';
 let url='',sandi='';
 const simpanLokal=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
 const bacaLokal=k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}};
@@ -145,16 +147,17 @@ async function api(aksi,items){
  if(j.error)throw new Error(j.error);target=j.target||{};return j.data}
 async function masuk(){
  $('lMasuk').disabled=true;$('pesanLogin').textContent='Memuat...';
- try{terima(await api('baca'));document.body.classList.remove('belum');$('nota').innerHTML='';tambah();gambar();
-  simpanLokal('urlKeuangan',url);simpanLokal('sandiKeuangan',$('lIngat').checked?sandi:null);$('lSandi').value='';$('pesanLogin').textContent=''}
- catch(err){document.body.classList.add('belum');if(/sandi/i.test(err.message))simpanLokal('sandiKeuangan',null);$('pesanLogin').textContent='Gagal: '+err.message}
+ try{terima(await api('baca'));document.body.classList.remove('belum','memuat');$('nota').innerHTML='';tambah();gambar();
+  simpanLokal('urlKeuangan',url);simpanLokal('sandiKeuangan',$('lIngat').checked&&sandi?sandi:null);$('lSandi').value='';$('pesanLogin').textContent='';$('keluar').hidden=!sandi}
+ catch(err){document.body.classList.remove('memuat');document.body.classList.add('belum');if(/sandi/i.test(err.message))simpanLokal('sandiKeuangan',null);$('pesanLogin').textContent='Gagal: '+err.message}
  finally{$('lMasuk').disabled=false}}
-$('fl').onsubmit=e=>{e.preventDefault();url=$('lUrl').value.trim();sandi=$('lSandi').value;masuk()};
+$('fl').onsubmit=e=>{e.preventDefault();url=URL_DEFAULT||$('lUrl').value.trim();sandi=$('lSandi').value;masuk()};
 $('muat').onclick=async()=>{try{terima(await api('baca'));gambar()}catch(err){alert_(err.message)}};
 const alert_=t=>{$('pesan').textContent='Gagal memuat: '+t};
 $('keluar').onclick=()=>{simpanLokal('sandiKeuangan',null);sandi='';data=[];target={};document.body.classList.add('belum');$('pesanLogin').textContent='';gambar()};
-url=bacaLokal('urlKeuangan');sandi=bacaLokal('sandiKeuangan');$('lUrl').value=url;
-if(url&&sandi){$('lIngat').checked=true;masuk()}
+url=URL_DEFAULT||bacaLokal('urlKeuangan');sandi=bacaLokal('sandiKeuangan');$('lUrl').value=url;
+if(URL_DEFAULT){$('lUrl').closest('label').hidden=true;$('lUrl').required=false}
+if(url)masuk();else document.body.classList.remove('memuat')
 </script><dialog id="kal" aria-label="Pilih tanggal"><div class="kal-atas"><button type="button" data-g="-1" aria-label="Bulan sebelumnya">‹</button><b id="kalJudul" aria-live="polite"></b><button type="button" data-g="1" aria-label="Bulan berikutnya">›</button></div><div class="kisi" id="kisi"></div><div class="kal-bawah"><button type="button" data-k="hapus">Hapus</button><button type="button" data-k="tutup">Tutup</button><button type="button" data-k="hari">Hari ini</button></div></dialog>
 <script>
 (()=>{const iso=d=>d.toLocaleDateString('en-CA'),dlg=document.getElementById('kal');let aktif,lihat;
